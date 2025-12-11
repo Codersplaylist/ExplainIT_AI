@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExplainIT AI - Smart Summarization</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #8b5cf6;
+      --accent: #ec4899;
+      --glass-bg: rgba(255, 255, 255, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.4);
+      --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(120deg, #e0c3fc 0%, #8ec5fc 100%);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--text-main);
+    }
+
+    /* Animated background elements */
+    body::before,
+    body::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: -1;
+    }
+
+    body::before {
+      width: 400px;
+      height: 400px;
+      background: rgba(99, 102, 241, 0.4);
+      top: -100px;
+      left: -100px;
+      animation: float 10s infinite alternate;
+    }
+
+    body::after {
+      width: 300px;
+      height: 300px;
+      background: rgba(236, 72, 153, 0.4);
+      bottom: -50px;
+      right: -50px;
+      animation: float 12s infinite alternate-reverse;
+    }
+
+    @keyframes float {
+      0% {
+        transform: translate(0, 0);
+      }
+
+      100% {
+        transform: translate(30px, 50px);
+      }
+    }
+
+    /* Main Glass Container */
+    .glass-container {
+      width: 95vw;
+      height: 92vh;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 24px;
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sidebar (Left) */
+    .sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: rgba(255, 255, 255, 0.5);
+      border-right: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      overflow-y: hidden;
+      /* Header fixed, list scrolls */
+    }
+
+    .logo-container {
+      padding: 0 24px 24px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .brand {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(to right, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-label {
+      padding: 20px 24px 10px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* ROBUST HISTORY LIST */
+    #historyList {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      border: 1px solid transparent;
+
+      /* Robust Text Wrapping */
+      word-wrap: break-word;
+      word-break: break-word;
+      /* Changed from break-all for better readability */
+      white-space: normal;
+      overflow: hidden;
+    }
+
+    .history-item:hover {
+      background: white;
+      border-color: rgba(99, 102, 241, 0.2);
+      transform: translateX(4px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .history-item div {
+      /* Ensure inner div inherits wrapping */
+      word-wrap: break-word;
+      white-space: normal;
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .top-bar {
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.3);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .page-title h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .user-actions {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: none;
+      background: white;
+      color: var(--text-muted);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+      transform: translateY(-2px);
+      color: var(--primary);
+    }
+
+    .profile-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 6px 6px 16px;
+      background: white;
+      border-radius: 50px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .user-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+    }
+
+    .content-scroll {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+    }
+
+    /* Cards */
+    .feature-card {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 30px;
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .feature-card.gradient-purple {
+      background: linear-gradient(135deg, rgba(239, 230, 253, 0.7) 0%, rgba(255, 255, 255, 0.7) 100%);
+    }
+
+    .feature-card.gradient-pink {
+      background: linear-gradient(135deg, rgba(253, 227, 237, 0.7) 0%, rgba(255, 255, 255, 0.7) 100%);
+    }
+
+    .card-icon {
+      width: 80px;
+      height: 80px;
+      background: white;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15);
+    }
+
+    .card-content {
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .card-desc {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    /* Form Elements */
+    .glass-input {
+      background: white;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 12px 20px;
+      transition: all 0.3s;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .glass-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+      outline: none;
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+      transition: all 0.3s;
+    }
+
+    .btn-gradient:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 25px rgba(99, 102, 241, 0.4);
+      color: white;
+    }
+
+    /* Right Sidebar (Widgets) */
+    .right-sidebar {
+      width: 320px;
+      /* Wider for better calendar fit */
+      min-width: 320px;
+      border-left: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.3);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      overflow-y: auto;
+    }
+
+    .widget-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Calendar - Minimalist */
+    .calendar-container {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .day-label {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.75rem;
+      margin-bottom: 10px;
+    }
+
+    .day {
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .day:hover {
+      background: #f3f4f6;
+    }
+
+    .day.current {
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 4px 10px rgba(99, 102, 241, 0.4);
+    }
+
+    /* ROBUST TO-DO LIST */
+    .todo-container {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      max-height: 500px;
+      /* Prevent container from growing too large */
+    }
+
+    .add-todo-box {
+      margin-bottom: 20px;
+    }
+
+    #todo-list {
+      flex: 1;
+      max-height: 300px;
+      /* SCROLLABLE HEIGHT */
+      overflow-y: auto;
+      padding-right: 5px;
+
+      /* Robust Wrapping */
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      /* Important for multi-line text */
+      gap: 12px;
+      padding: 12px 10px;
+      border-bottom: 1px solid #f1f5f9;
+
+      /* Wrapping */
+      word-wrap: break-word;
+      word-break: break-word;
+      white-space: normal;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.1);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .right-sidebar {
+        display: none;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        display: none;
+      }
+
+      .glass-container {
+        flex-direction: column;
+      }
+    }
+
+    /* Pomodoro Timer */
+    .pomodoro-container {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .timer-display {
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-controls {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .timer-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--glass-bg);
+      color: var(--text-main);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .timer-btn:hover {
+      background: var(--primary);
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .timer-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .mode-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 30px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="glass-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo-container">
+        <div class="brand">
+          <i class="fas fa-layer-group"></i> ExplainIT
+        </div>
+      </div>
+
+      <div class="nav-label">Overview</div>
+      <div class="d-flex flex-column gap-2 px-3">
+        <div class="history-item text-center" style="background: var(--primary); color: white;"
+          onclick="window.location.href='/starter'">
+          <i class="fas fa-home me-2"></i> Dashboard
+        </div>
+      </div>
+
+      <div class="nav-label">Recent History</div>
+      <div id="historyList">
+        <!-- JS Populated -->
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="top-bar">
+        <div class="page-title">
+          <h1>My Learning Space</h1>
+        </div>
+        <div class="user-actions">
+          <button class="icon-btn"><i class="fas fa-search"></i></button>
+          <button class="icon-btn"><i class="fas fa-bell"></i></button>
+          <div class="profile-pill">
+            <div class="user-name">{{ user_name.split('@')[0] if user_name else 'Student' }}</div>
+            <div class="avatar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-scroll">
+        <!-- PDF Card -->
+        <div class="feature-card gradient-purple">
+          <div class="card-icon">
+            <i class="fas fa-file-pdf" style="color: var(--secondary);"></i>
+          </div>
+          <div class="card-content">
+            <h3 class="card-title">PDF Analysis</h3>
+            <p class="card-desc">Instantly extract key insights and summaries from your course documents.</p>
+            <form method="POST" action="/pdf" enctype="multipart/form-data">
+              <div class="d-flex gap-3">
+                <input type="file" name="file" accept=".pdf" class="form-control glass-input" required>
+                <button type="submit" class="btn-gradient">Summarize</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- YouTube Card -->
+        <div class="feature-card gradient-pink">
+          <div class="card-icon">
+            <i class="fab fa-youtube" style="color: var(--accent);"></i>
+          </div>
+          <div class="card-content">
+            <h3 class="card-title">Video Summarization</h3>
+            <p class="card-desc">Paste a URL to get a comprehensive breakdown of educational videos.</p>
+            <form method="POST" action="/youtube">
+              <div class="d-flex gap-3">
+                <input type="text" name="youtube_url" placeholder="Paste YouTube URL here..."
+                  class="form-control glass-input" required>
+                <button type="submit" class="btn-gradient">Summarize</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Widgets -->
+    <aside class="right-sidebar">
+      <!-- Calendar -->
+      <div class="calendar-container">
+        <div class="calendar-header">
+          <h3 class="widget-title mb-0" id="calendar-month-year">November 2025</h3>
+          <div class="d-flex gap-2">
+            <button class="icon-btn" id="prevMonthBtn" style="width: 32px; height: 32px;"><i
+                class="fas fa-chevron-left"></i></button>
+            <button class="icon-btn" id="nextMonthBtn" style="width: 32px; height: 32px;"><i
+                class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="calendar-grid" id="calendar-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Pomodoro Timer -->
+      <div class="pomodoro-container">
+        <div class="mode-pills">
+          <button class="mode-btn active" onclick="setTimerMode(25, this)">Focus</button>
+          <button class="mode-btn" onclick="setTimerMode(5, this)">Short</button>
+          <button class="mode-btn" onclick="setTimerMode(15, this)">Long</button>
+        </div>
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-controls">
+          <button class="timer-btn" id="toggleTimer"><i class="fas fa-play"></i></button>
+          <button class="timer-btn" id="resetTimer"><i class="fas fa-redo"></i></button>
+        </div>
+      </div>
+
+      <!-- To-Do List -->
+      <div class="todo-container">
+        <h3 class="widget-title">To-Do List</h3>
+        <div class="add-todo-box">
+          <input type="text" id="todo-title" placeholder="New task..." class="form-control glass-input mb-2">
+          <div class="d-flex gap-2">
+            <input type="date" id="todo-date" class="form-control glass-input">
+            <input type="time" id="todo-time" class="form-control glass-input">
+          </div>
+          <button id="add-todo-btn" class="btn-gradient w-100 mt-2">Add</button>
+        </div>
+        <div id="todo-list">
+          <!-- JS Populated -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // HISTORY LOGIC
+    const historyList = document.getElementById('historyList');
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadHistory();
+      renderTodos(); // Ensure this is called
+      initCalendar(); // Initialize Calendar
+      // Timer initialized by default HTML state
+    });
+
+    // POMODORO LOGIC
+    let timerInterval;
+    let timeLeft = 25 * 60;
+    let isRunning = false;
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      document.getElementById('timer-display').textContent =
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('toggleTimer');
+      const icon = btn.querySelector('i');
+
+      if (isRunning) {
+        clearInterval(timerInterval);
+        icon.className = 'fas fa-play';
+        btn.classList.remove('active');
+        isRunning = false;
+      } else {
+        timerInterval = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            icon.className = 'fas fa-play';
+            btn.classList.remove('active');
+            alert("Time's up!"); // Simple notification
+          }
+        }, 1000);
+        icon.className = 'fas fa-pause';
+        btn.classList.add('active');
+        isRunning = true;
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+
+      // Reset to currently selected mode duration
+      const activeMode = document.querySelector('.mode-btn.active');
+      const minutes = activeMode.textContent === 'Focus' ? 25 :
+        activeMode.textContent === 'Short' ? 5 : 15;
+
+      timeLeft = minutes * 60;
+      updateTimerDisplay();
+
+      const btn = document.getElementById('toggleTimer');
+      btn.querySelector('i').className = 'fas fa-play';
+      btn.classList.remove('active');
+    }
+
+    function setTimerMode(minutes, elem) {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      elem.classList.add('active');
+
+      clearInterval(timerInterval);
+      isRunning = false;
+      timeLeft = minutes * 60;
+      updateTimerDisplay();
+
+      const btn = document.getElementById('toggleTimer');
+      btn.querySelector('i').className = 'fas fa-play';
+      btn.classList.remove('active');
+    }
+
+    document.getElementById('toggleTimer').addEventListener('click', toggleTimer);
+    document.getElementById('resetTimer').addEventListener('click', resetTimer);
+
+    function loadHistory() {
+      fetch('/history')
+        .then(response => response.json())
+        .then(data => {
+          displayHistory(data.history);
+        })
+        .catch(err => console.error('Error loading history:', err));
+    }
+
+    function displayHistory(historyItems) {
+      historyList.innerHTML = '';
+      if (historyItems.length === 0) {
+        historyList.innerHTML = '<div class="text-center p-3 text-muted">No history yet</div>';
+        return;
+      }
+
+      historyItems.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+          <div style="font-weight: 500;"><i class="fas fa-file-alt me-2 text-primary"></i> ${item.title}</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${item.timestamp || 'Just now'}</div>
+        `;
+        div.addEventListener('click', () => window.location.href = `/history/${item.id}`);
+        historyList.appendChild(div);
+      });
+    }
+
+    // CALENDAR LOGIC
+    let currentDate = new Date();
+    let currentMonth = currentDate.getMonth();
+    let currentYear = currentDate.getFullYear();
+
+    const monthNames = ["January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    function initCalendar() {
+      renderCalendar();
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) {
+          currentMonth = 11;
+          currentYear--;
+        }
+        renderCalendar();
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) {
+          currentMonth = 0;
+          currentYear++;
+        }
+        renderCalendar();
+      });
+    }
+
+    function renderCalendar() {
+      const monthYearDisplay = document.getElementById('calendar-month-year');
+      const calendarGrid = document.getElementById('calendar-grid');
+
+      monthYearDisplay.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+      // Clear existing days (keep headers)
+      // We need to rebuild the labels + days or just the days?
+      // The HTML structure has labels as siblings to days. It's properly a grid.
+      // Easiest is to clear everything and rebuild labels + days or keep labels static and append days.
+      // Let's clear all and rebuild to be safe, or select just the day divs.
+
+      // Actually, looking at the HTML, it's a flat list. labels first then days.
+      // Let's just clear content and re-add labels then days.
+      calendarGrid.innerHTML = `
+          <div class="day-label">M</div>
+          <div class="day-label">T</div>
+          <div class="day-label">W</div>
+          <div class="day-label">T</div>
+          <div class="day-label">F</div>
+          <div class="day-label">S</div>
+          <div class="day-label">S</div>
+      `;
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0 is Sunday
+      // Adjust for Monday start (0=Mon, ..., 6=Sun)
+      // JS getDay(): 0=Sun, 1=Mon.
+      // We want M=0, T=1... S=5, S=6.
+      // So (day + 6) % 7 will convert Sun(0)->6, Mon(1)->0
+      const startDay = (firstDay + 6) % 7;
+
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      // Previous month filler
+      const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+      for (let i = 0; i < startDay; i++) {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'day text-muted';
+        dayDiv.textContent = daysInPrevMonth - startDay + i + 1;
+        calendarGrid.appendChild(dayDiv);
+      }
+
+      // Current month days
+      const today = new Date();
+      for (let i = 1; i <= daysInMonth; i++) {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'day';
+        dayDiv.textContent = i;
+
+        if (i === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear()) {
+          dayDiv.classList.add('current');
+        }
+
+        calendarGrid.appendChild(dayDiv);
+      }
+
+      // Next month filler (to fill grid, optional but looks better)
+      const totalCells = startDay + daysInMonth;
+      // 7 columns. 
+      // minimal rows needed? 
+      // Let's just fill the last row if needed or leave empty. 
+      // The visual mockup had some filler.
+    }
+
+    // TO-DO LOGIC
+    let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+    function renderTodos() {
+      const todoList = document.getElementById('todo-list');
+      todoList.innerHTML = '';
+
+      if (todos.length === 0) {
+        todoList.innerHTML = '<div class="text-center p-4 text-muted">No tasks for today 🎉</div>';
+        return;
+      }
+
+      todos.forEach((todo, index) => {
+        const item = document.createElement('div');
+        item.className = 'todo-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = todo.completed;
+        checkbox.className = 'form-check-input mt-1';
+        checkbox.addEventListener('change', () => toggleTodo(index));
+
+        const content = document.createElement('div');
+        content.style.flex = '1';
+
+        const title = document.createElement('div');
+        title.textContent = todo.title;
+        title.style.fontWeight = '600';
+        title.style.color = todo.completed ? '#aaa' : 'var(--text-main)';
+        title.style.textDecoration = todo.completed ? 'line-through' : 'none';
+
+        const time = document.createElement('div');
+        time.textContent = `${todo.date} ${todo.time}`;
+        time.style.fontSize = '0.75rem';
+        time.style.color = 'var(--text-muted)';
+
+        content.appendChild(title);
+        content.appendChild(time);
+
+        const delBtn = document.createElement('button');
+        delBtn.innerHTML = '<i class="fas fa-times"></i>';
+        delBtn.style.background = 'none';
+        delBtn.style.border = 'none';
+        delBtn.style.color = '#ff6b6b';
+        delBtn.style.opacity = '0.6';
+        delBtn.onclick = () => deleteTodo(index);
+
+        item.appendChild(checkbox);
+        item.appendChild(content);
+        item.appendChild(delBtn);
+
+        todoList.appendChild(item);
+      });
+    }
+
+    function toggleTodo(index) {
+      todos[index].completed = !todos[index].completed;
+      saveTodos();
+      renderTodos();
+    }
+
+    function deleteTodo(index) {
+      todos.splice(index, 1);
+      saveTodos();
+      renderTodos();
+    }
+
+    function saveTodos() {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    document.getElementById('add-todo-btn').addEventListener('click', () => {
+      const title = document.getElementById('todo-title').value;
+      const date = document.getElementById('todo-date').value;
+      const time = document.getElementById('todo-time').value;
+
+      if (!title) {
+        alert("Please enter a task title!");
+        return;
+      }
+      
+      todos.push({ 
+        title, 
+        date, 
+        time, 
+        completed: false,
+        reminded: false 
+      });
+      saveTodos();
+      renderTodos();
+      
+      // Clear inputs
+      document.getElementById('todo-title').value = '';
+      document.getElementById('todo-date').value = '';
+      document.getElementById('todo-time').value = '';
+    });
+
+    // REMINDER LOGIC
+    function requestNotificationPermission() {
+      if ("Notification" in window) {
+        Notification.requestPermission();
+      }
+    }
+
+    function checkReminders() {
+      if (Notification.permission !== "granted") return;
+
+      const now = new Date();
+      let changed = false;
+
+      todos.forEach(todo => {
+        if (!todo.completed && !todo.reminded && todo.date && todo.time) {
+          const taskTime = new Date(`${todo.date}T${todo.time}`);
+          
+          // Trigger if time is passed or within last minute
+          if (taskTime <= now && (now - taskTime) < 60000) {
+            new Notification("Task Reminder", {
+              body: `It's time for: ${todo.title}`,
+              icon: "https://cdn-icons-png.flaticon.com/512/2693/2693507.png" // Generic todo icon
+            });
+            
+            // Play sound
+            const audio = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+            audio.play().catch(e => console.log("Audio play failed", e));
+
+            todo.reminded = true;
+            changed = true;
+          }
+        }
+      });
+
+      if (changed) {
+        saveTodos();
+      }
+    }
+
+    // Check every 10 seconds
+    setInterval(checkReminders, 10000);
+    requestNotificationPermission();
+  </script>
+</body>
+
+</html>
